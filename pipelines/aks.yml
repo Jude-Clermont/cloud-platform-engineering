@@ -1,0 +1,35 @@
+trigger: none
+pr: none
+
+parameters:
+  - name: connection
+    type: string
+    default: sc-aks-lab
+  - name: group
+    type: string
+    default: rg-demo-aks
+  - name: cluster
+    type: string
+    default: demo-aks
+
+pool:
+  vmImage: ubuntu-24.04
+
+steps:
+  - checkout: self
+    persistCredentials: false
+  - task: HelmInstaller@1
+    inputs:
+      helmVersionToInstall: '3.17.3'
+  - task: AzureCLI@2
+    displayName: Deploy internal web service and test HTTP
+    inputs:
+      azureSubscription: ${{ parameters.connection }}
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        set -euo pipefail
+        bash solutions/aks/deploy.sh "$LAB_GROUP" "$LAB_CLUSTER"
+    env:
+      LAB_GROUP: ${{ parameters.group }}
+      LAB_CLUSTER: ${{ parameters.cluster }}

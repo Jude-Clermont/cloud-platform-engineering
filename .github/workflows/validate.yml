@@ -1,0 +1,31 @@
+name: Validate AKS lab
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.11.4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.17.3
+      - name: Check infrastructure
+        run: |
+          terraform fmt -check -recursive
+          terraform -chdir=solutions/aks init -backend=false
+          terraform -chdir=solutions/aks validate
+      - name: Check chart and deployment script
+        run: |
+          bash -n solutions/aks/deploy.sh
+          helm lint charts/hello
+          helm template hello charts/hello > /dev/null
